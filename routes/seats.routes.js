@@ -1,0 +1,61 @@
+const express = require("express");
+const router = express.Router();
+const db = require("../db");
+
+router.get("/seats", (req, res) => {
+  res.json(db.seats);
+});
+
+router.get("/seats/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  const seat = db.seats.find((item) => item.id === id);
+
+  res.json(seat);
+});
+
+router.post("/seats", (req, res) => {
+  const { day, seat, client, email } = req.body;
+
+  const newSeat = {
+    id: Math.floor(Math.random() * 1000000),
+    day,
+    seat,
+    client,
+    email,
+  };
+
+  db.seats.push(newSeat);
+
+  res.json({ message: "OK" });
+});
+
+router.put("/seats/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const { day, seat, client, email } = req.body;
+
+  const seatToUpdate = db.seats.find((item) => item.id === id);
+
+  if (seatToUpdate) {
+    seatToUpdate.day = day;
+    seatToUpdate.seat = seat;
+    seatToUpdate.client = client;
+    seatToUpdate.email = email;
+  }
+
+  res.json({ message: "OK" });
+});
+
+router.delete("/seats/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  const index = db.seats.findIndex((item) => item.id === id);
+
+  if (index !== -1) {
+    db.seats.splice(index, 1);
+  }
+
+  res.json({ message: "OK" });
+});
+
+module.exports = router;
