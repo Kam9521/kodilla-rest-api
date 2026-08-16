@@ -17,6 +17,17 @@ router.get("/seats/:id", (req, res) => {
 router.post("/seats", (req, res) => {
   const { day, seat, client, email } = req.body;
 
+  const isTaken = db.seats.some(
+    (item) =>
+      Number(item.day) === Number(day) && Number(item.seat) === Number(seat),
+  );
+
+  if (isTaken) {
+    return res.status(409).json({
+      message: "The slot is already taken...",
+    });
+  }
+
   const newSeat = {
     id: Math.floor(Math.random() * 1000000),
     day,
