@@ -38,6 +38,8 @@ router.post("/seats", (req, res) => {
 
   db.seats.push(newSeat);
 
+  req.io.emit("seatsUpdated", db.seats);
+
   res.json({ message: "OK" });
 });
 
@@ -54,6 +56,7 @@ router.put("/seats/:id", (req, res) => {
     seatToUpdate.email = email;
   }
 
+  req.io.emit("seatsUpdated", db.seats);
   res.json({ message: "OK" });
 });
 

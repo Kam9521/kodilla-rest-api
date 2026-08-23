@@ -1,33 +1,43 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Button, Progress, Alert } from "reactstrap";
-import {
-  getSeats,
-  loadSeatsRequest,
-  getRequests,
-} from "../../../redux/seatsRedux";
+import { Button } from "reactstrap";
+import io from "socket.io-client";
+import { getSeats, loadSeats } from "../../../redux/seatsRedux";
 import "./SeatChooser.scss";
 
 const SeatChooser = ({ chosenDay, chosenSeat, updateSeat }) => {
   const dispatch = useDispatch();
   const seats = useSelector(getSeats);
-  const requests = useSelector(getRequests);
 
   useEffect(() => {
-    dispatch(loadSeatsRequest());
+    const socket = io(
+      process.env.NODE_ENV === "production" ? "" : "ws://localhost:8000",
+      {
+        transports: ["websocket"],
+      },
+    );
 
-    const interval = setInterval(() => {
-      dispatch(loadSeatsRequest());
-    }, 120000);
+    socket.on("seatsUpdated", (seats) => {
+      dispatch(loadSeats(seats));
+    });
 
     return () => {
-      clearInterval(interval);
+      socket.disconnect();
     };
   }, [dispatch]);
 
   const isTaken = (seatId) => {
-    return seats.some((item) => item.seat === seatId && item.day === chosenDay);
+    return seats.some(
+      (item) =>
+        Number(item.seat) === seatId && Number(item.day) === Number(chosenDay),
+    );
   };
+
+  const takenSeats = seats.filter(
+    (item) => Number(item.day) === Number(chosenDay),
+  ).length;
+
+  const freeSeats = 50 - takenSeats;
 
   const prepareSeat = (seatId) => {
     if (seatId === chosenSeat) {
@@ -71,19 +81,11 @@ const SeatChooser = ({ chosenDay, chosenSeat, updateSeat }) => {
         </small>
       </div>
 
-      {requests["LOAD_SEATS"] && requests["LOAD_SEATS"].success && (
-        <div className="seats">
-          {[...Array(50)].map((x, i) => prepareSeat(i + 1))}
-        </div>
-      )}
+      <div className="seats">
+        {[...Array(50)].map((x, i) => prepareSeat(i + 1))}
+      </div>
 
-      {requests["LOAD_SEATS"] && requests["LOAD_SEATS"].pending && (
-        <Progress animated color="primary" value={50} />
-      )}
-
-      {requests["LOAD_SEATS"] && requests["LOAD_SEATS"].error && (
-        <Alert color="warning">Couldn't load seats...</Alert>
-      )}
+      <p className="mt-3">Free seats: {freeSeats}/50</p>
     </div>
   );
 };
