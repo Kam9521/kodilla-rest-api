@@ -2,19 +2,33 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const socket = require("socket.io");
+const mongoose = require("mongoose");
 
-const app = express();
-
-const db = require("./db");
+const Seat = require("./models/seat.model");
 
 const testimonialsRoutes = require("./routes/testimonials.routes");
 const concertsRoutes = require("./routes/concerts.routes");
 const seatsRoutes = require("./routes/seats.routes");
 
-app.use(cors());
+const app = express();
 
+app.use(cors());
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
+
+mongoose.connect("mongodb://0.0.0.0:27017/NewWaveDB", {
+  useNewUrlParser: true,
+});
+
+const db = mongoose.connection;
+
+db.once("open", () => {
+  console.log("Connected to the database");
+});
+
+db.on("error", (err) => {
+  console.log("Database error: " + err);
+});
 
 app.use((req, res, next) => {
   req.io = io;
@@ -39,8 +53,13 @@ const server = app.listen(process.env.PORT || 8000, () => {
 
 const io = socket(server);
 
-io.on("connection", (socket) => {
+io.on("connection", async (socket) => {
   console.log("New socket!");
 
-  socket.emit("seatsUpdated", db.seats);
+  try {
+    const seats = await Seat.find();
+    socket.emit("seatsUpdated", seats);
+  } catch (err) {
+    console.log(err);
+  }
 });
