@@ -16,7 +16,7 @@ app.use(cors());
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 
-mongoose.connect("mongodb://0.0.0.0:27017/NewWaveDB", {
+mongoose.connect(process.env.MONGO_URL, {
   useNewUrlParser: true,
 });
 
